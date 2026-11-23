@@ -1,3 +1,8 @@
+using LsqFit
+using LinearAlgebra
+using Statistics
+using Plots
+
 
 const DATA_DIR = joinpath(@__DIR__, "..", "results", "simulations")
 

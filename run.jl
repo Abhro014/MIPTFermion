@@ -1,6 +1,5 @@
 
 include("src/FermionMIPT.jl")
-include("scripts/MyMods.jl")
 
 
 using Plots
@@ -11,7 +10,12 @@ using LinearAlgebra
 using Statistics
 using LsqFit
 using .FermionMIPT
-using .MyMods
+using Random
+
+
+include("scripts/data_analysis.jl")
+include("scripts/plots.jl")
+include("scripts/data.jl")
 
 using Dates
 using Base
@@ -60,7 +64,7 @@ csv_dir = joinpath(
 for pool in [parity_clifford_pool, matchgate_clifford_pool]
     
     alphavals = []
-    measurement_rates = 0.0:0.02:0.16
+    measurement_rates = 0.0:0.01:0.20
 
 
     for mrate in measurement_rates               # varying rates of measurement
@@ -81,7 +85,7 @@ for pool in [parity_clifford_pool, matchgate_clifford_pool]
 
             # simulation call
             result = FermionMIPT.ensemble_average(
-                matchgate_clifford_pool,
+                pool,
                 nqubits;
                 ntraj=ntraj,
                 max_steps=max_steps,
@@ -107,7 +111,7 @@ for pool in [parity_clifford_pool, matchgate_clifford_pool]
             # plots. But if no plot is passed, then make a new plot and save that
             # by passing the `plot_path` parameter
             # make_plot(result; savepath=plot_path)
-            MyMods.make_plot(result; p=p)
+            make_plot(result; p=p)
             save_data_csv(result, csv_path)
 
             # println("Saturation detected: ", result.saturated)
@@ -119,17 +123,19 @@ for pool in [parity_clifford_pool, matchgate_clifford_pool]
             consolidated_plot_dir,
             "entropy_scaling_in_$(pool_type)_at_$(mrate)_measurement_rate.png" # shall throw error if pool_type is not global
         )
-        MyMods.save_plot(p, savepath)
+        save_plot(p, savepath)
 
         # entropy scaling data analysis
-        data = MyMods.process_measurement_rate(pool_type, mrate)
-        fit = MyMods.fit_entropy(data)
+        data = process_measurement_rate(pool_type, mrate)
+        fit = fit_entropy(data)
         push!(alphavals, fit.alpha)
 
-        MyMods.plot_entropy_scaling(data, mrate, fit=fit, pool_type)
+        plot_entropy_scaling(data, mrate, fit=fit, pool_type)
     end 
 
-    p=plot(measurement_rates, lalphas; marker=:circle,
+    p=plot(measurement_rates, alphavals
+
+; marker=:circle,
         linewidth=2,
         xlabel="Measurement rate",
         ylabel="Power law coefficient",
@@ -138,6 +144,6 @@ for pool in [parity_clifford_pool, matchgate_clifford_pool]
     dest = joinpath(
         @__DIR__, "results", "entanglement_dynamics_in_$(pool_type)_circuit.png"
     )
-    MyMods.save_plot(p, dest)
+    save_plot(p, dest)
 
 end
