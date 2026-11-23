@@ -22,7 +22,7 @@ end
 
 
 # Generate nearest-neighbour bonds
-function bond_pairs(nqubits::Int, layer::Symbol)
+function bond_pairs(nqubits::Int, layer::Symbol; geometry::Symbol=:planar)
 
     nqubits >= 2 ||
         throw(ArgumentError("At least two qubits are required."))
@@ -35,6 +35,8 @@ function bond_pairs(nqubits::Int, layer::Symbol)
         throw(ArgumentError("Layer must be :even or :odd."))
     end
 
+    # add a bond between first and last qubit  
+    # for odd layers in cylindrical geometry
     return [(i, i + 1) for i in start:2:(nqubits-1)]
 end
 
@@ -95,6 +97,10 @@ function apply_timestep!(state, step::BrickWallStep)
 
     for layer in (step.even, step.odd)
         for application in layer
+            #! The following is newer syntax in `QuantumClifford v0.11.8`
+            #! but in hpc we are getting `QuantumClifford v0.10.1`
+            #! so we need to switch order of last two arguments
+            #! that call sign is deprecated in current version
             QuantumClifford.apply!(
                 state,
                 collect(application.sites),

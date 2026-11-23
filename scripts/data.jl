@@ -1,7 +1,4 @@
 
-using CSV
-using DataFrames
-
 function save_data_csv(
     result::FermionMIPT.SimulationResult,
     filepath::String

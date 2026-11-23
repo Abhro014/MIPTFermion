@@ -32,5 +32,8 @@ JuliaLocalPreferences.toml
 .CondaPkg/
 
 
+# some project specific files I want to ignore while pushing
 tempCodeRunnerFile.jl
 *.csv
+*.png
+*.jls

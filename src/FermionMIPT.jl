@@ -26,10 +26,20 @@ export is_number_conserving_matchgate
 
 
 export create_clifford_cache
+export create_or_load_two_qubit_clifford_cache
+
 export create_parity_preserving_cache
+export create_or_load_two_qubit_parity_preserving_clifford_cache
+
 export create_number_conserving_cache
+export create_or_load_two_qubit_number_conserving_clifford_cache
+
 export create_matchgate_cache
+export create_or_load_two_qubit_matchgate_clifford_cache
+
 export create_number_conserving_matchgate_cache
+export create_or_load_two_qubit_ncons_matchgate_clifford_cache
+
 export save_cache
 export load_cache
 
@@ -48,6 +58,7 @@ export AbstractGatePool
 export ParityCliffordPool
 export NumberConservingCliffordPool
 export MatchgateCliffordPool
+export NconsMatchgateCliffordPool
 
 export GateApplication
 export BrickWallStep

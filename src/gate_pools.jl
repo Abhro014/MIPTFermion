@@ -40,3 +40,17 @@ struct MatchgateCliffordPool{G} <: AbstractGatePool
         new{G}(gates)
     end
 end
+
+
+struct NconsMatchgateCliffordPool{G} <: AbstractGatePool
+    gates::Vector{G}
+
+    function NconsMatchgateCliffordPool(gates::Vector{G}) where {G}
+        isempty(gates) && throw(ArgumentError("Gate pool cannot be empty."))
+
+        all(is_number_conserving_matchgate, gates) ||
+            throw(ArgumentError("The pool contains a non-number-conserving-matchgate gate."))
+
+        new{G}(gates)
+    end
+end

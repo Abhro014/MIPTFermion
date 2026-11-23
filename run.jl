@@ -1,55 +1,39 @@
 
 include("src/FermionMIPT.jl")
+include("scripts/MyMods.jl")
 
-using .FermionMIPT
+
 using Plots
 using QuantumClifford
-# using Dates
+using CSV
+using DataFrames
+using LinearAlgebra
+using Statistics
+using LsqFit
+using .FermionMIPT
+using .MyMods
 
-include("scripts/plots.jl")
-include("scripts/data.jl")
-
-
-# --------------------------------------------------
-# 1. Load the cached gate pool
-# --------------------------------------------------
-clifford_paritygates = let
-    cached = try
-        FermionMIPT.load_cache("two_qubit_parity_preserving.jls").gates
-    catch
-        nothing
-    end
-    if isnothing(cached) || isempty(cached)
-        filter(is_parity_preserving,
-            collect(QuantumClifford.enumerate_phases(
-                QuantumClifford.enumerate_cliffords(2))))
-    else
-        cached
-    end
-end
+using Dates
+using Base
+# include("scripts/plots.jl")
+# include("scripts/data.jl")
+# include("scripts/")
 
 
-clifford_matchgates = let
-    cached = try
-        FermionMIPT.load_cache("two_qubit_matchgates.jls").gates
-    catch
-        nothing
-    end
-    if isnothing(cached) || isempty(cached)
-        filter(is_matchgate,
-            collect(QuantumClifford.enumerate_phases(
-                QuantumClifford.enumerate_cliffords(2))))
-    else
-        cached
-    end
-end
+# load or create
+clifford_paritygates = FermionMIPT.create_or_load_two_qubit_parity_preserving_clifford_cache()
+number_conserving_clifford_gates = FermionMIPT.create_or_load_two_qubit_number_conserving_clifford_cache()
+clifford_matchgates = FermionMIPT.create_or_load_two_qubit_matchgate_clifford_cache()
+ncons_clifford_matchgates = FermionMIPT.create_or_load_two_qubit_ncons_matchgate_clifford_cache()
 
-
+# gate pools
 parity_clifford_pool = FermionMIPT.ParityCliffordPool(clifford_paritygates)
+number_conserving_pool = FermionMIPT.NumberConservingCliffordPool(number_conserving_clifford_gates)
 matchgate_clifford_pool = FermionMIPT.MatchgateCliffordPool(clifford_matchgates)
+ncons_matchgate_clifford_pool = FermionMIPT.NconsMatchgateCliffordPool(ncons_clifford_matchgates)
 
 
-# for pool in [parity_clifford_pool, matchgate_clifford_pool]
+# for pool in [parity_clifford_pool, matchgate_clifford_pool, number_conserving_pool, ncons_matchgate_clifford_pool]
     # @show typeof(pool)
     # @show typeof(pool) <: FermionMIPT.AbstractGatePool
     # @show methods(FermionMIPT.ensemble_average)
@@ -74,8 +58,12 @@ csv_dir = joinpath(
 )
 
 for pool in [parity_clifford_pool, matchgate_clifford_pool]
+    
+    alphavals = []
+    measurement_rates = 0.0:0.02:0.16
 
-    for mrate in 0.0:0.02:0.16               # varying rates of measurement
+
+    for mrate in measurement_rates               # varying rates of measurement
 
         p = Plots.plot(
             xlabel="Circuit depth (timesteps)",
@@ -83,11 +71,11 @@ for pool in [parity_clifford_pool, matchgate_clifford_pool]
             title="Entanglement growth at $(mrate) measurement_rate"
         )
 
-        for N in 5:5:60                     # N qubits in each half
+        for N in 3:5:58                     # N qubits in each half
 
             # simulation parameters
             nqubits = 2 * N
-            ntraj = 2000
+            ntraj = 10000
             max_steps = 10 * nqubits
             seed = 1234 # reproduces the same result for convenience
 
@@ -102,7 +90,7 @@ for pool in [parity_clifford_pool, matchgate_clifford_pool]
                 measurement_rate=mrate
             )
 
-            # store results for furthur processing
+            # store results for further processing
             global pool_type = string(result.pool_type) # need to put this before inner loop and avoid making a global scope
 
             plot_path = joinpath(
@@ -119,18 +107,37 @@ for pool in [parity_clifford_pool, matchgate_clifford_pool]
             # plots. But if no plot is passed, then make a new plot and save that
             # by passing the `plot_path` parameter
             # make_plot(result; savepath=plot_path)
-            make_plot(result; p=p)
+            MyMods.make_plot(result; p=p)
             save_data_csv(result, csv_path)
 
             # println("Saturation detected: ", result.saturated)
             # println("Depth reached: ", result.metadata.completed_steps)
         end
+
         display(p)
         savepath = joinpath(
             consolidated_plot_dir,
-            "entropy_scaling_in_$(pool_type) at_$(mrate)_measurement_rate.png" # shall throw error if pool_type is not global
+            "entropy_scaling_in_$(pool_type)_at_$(mrate)_measurement_rate.png" # shall throw error if pool_type is not global
         )
-        save_plot(p, savepath)
+        MyMods.save_plot(p, savepath)
+
+        # entropy scaling data analysis
+        data = MyMods.process_measurement_rate(pool_type, mrate)
+        fit = MyMods.fit_entropy(data)
+        push!(alphavals, fit.alpha)
+
+        MyMods.plot_entropy_scaling(data, mrate, fit=fit, pool_type)
     end 
+
+    p=plot(measurement_rates, lalphas; marker=:circle,
+        linewidth=2,
+        xlabel="Measurement rate",
+        ylabel="Power law coefficient",
+        title="Entanglement scaling in $(pool_type) Circuit"
+    )
+    dest = joinpath(
+        @__DIR__, "results", "entanglement_dynamics_in_$(pool_type)_circuit.png"
+    )
+    MyMods.save_plot(p, dest)
 
 end

@@ -87,6 +87,22 @@ function create_clifford_cache()
     return data
 end
 
+function create_or_load_two_qubit_clifford_cache()
+    two_qubit_clifford_gates = let
+        cached = try
+            load_cache("two_qubit_cliffords.jls").gates
+        catch
+            nothing
+        end
+        if isnothing(cached) || isempty(cached)
+            collect(QuantumClifford.enumerate_phases(
+                QuantumClifford.enumerate_cliffords(2)))
+        else
+            cached
+        end
+    end
+    return two_qubit_clifford_gates
+end
 
 """
     create_parity_preserving_cache(gates)
@@ -123,6 +139,26 @@ function create_parity_preserving_cache(gates)
 
     return data
 end
+
+
+function create_or_load_two_qubit_parity_preserving_clifford_cache()
+    two_qubit_parity_preserving_gates = let
+        cached = try
+            load_cache("two_qubit_parity_preserving.jls").gates
+        catch
+            nothing
+        end
+        if isnothing(cached) || isempty(cached)
+            filter(is_parity_preserving,
+                collect(QuantumClifford.enumerate_phases(
+                    QuantumClifford.enumerate_cliffords(2))))
+        else
+            cached
+        end
+    end
+    return two_qubit_parity_preserving_gates
+end
+
 
 
 """
@@ -169,6 +205,23 @@ function create_number_conserving_cache(
     return data
 end
 
+function create_or_load_two_qubit_number_conserving_clifford_cache()
+    two_qubit_number_conserving_gates = let
+        cached = try
+            load_cache("two_qubit_number_conserving.jls").gates
+        catch
+            nothing
+        end
+        if isnothing(cached) || isempty(cached)
+            filter(is_number_conserving,
+                collect(QuantumClifford.enumerate_phases(
+                    QuantumClifford.enumerate_cliffords(2))))
+        else
+            cached
+        end
+    end
+    return two_qubit_number_conserving_gates
+end
 
 """
     create_matchgate_cache(gates;
@@ -215,6 +268,27 @@ function create_matchgate_cache(
 end
 
 
+
+function create_or_load_two_qubit_matchgate_clifford_cache()
+    two_qubit_clifford_matchgates = let
+        cached = try
+            load_cache("two_qubit_matchgates.jls").gates
+        catch
+            nothing
+        end
+        if isnothing(cached) || isempty(cached)
+            filter(is_matchgate,
+                collect(QuantumClifford.enumerate_phases(
+                    QuantumClifford.enumerate_cliffords(2))))
+        else
+            cached
+        end
+    end
+    return two_qubit_clifford_matchgates
+end
+
+
+
 function create_number_conserving_matchgate_cache(gates::AbstractVector)
     
     isempty(gates) && throw(ArgumentError("The input gate pool is empty."))
@@ -240,4 +314,24 @@ function create_number_conserving_matchgate_cache(gates::AbstractVector)
 
     return data
 
+end
+
+
+
+function create_or_load_two_qubit_ncons_matchgate_clifford_cache()
+    two_qubit_number_conserving_matchgates = let
+        cached = try
+            load_cache("two_qubit_number_conserving_matchgates.jls").gates
+        catch
+            nothing
+        end
+        if isnothing(cached) || isempty(cached)
+            filter(is_number_conserving_matchgate,
+                collect(QuantumClifford.enumerate_phases(
+                    QuantumClifford.enumerate_cliffords(2))))
+        else
+            cached
+        end
+    end
+    return two_qubit_number_conserving_matchgates
 end
