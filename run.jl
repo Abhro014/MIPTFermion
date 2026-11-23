@@ -66,6 +66,7 @@ for pool in [parity_clifford_pool, matchgate_clifford_pool]
     alphavals = []
     measurement_rates = 0.0:0.01:0.20
 
+    # pool_type = string(pool)
 
     for mrate in measurement_rates               # varying rates of measurement
 
