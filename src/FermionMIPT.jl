@@ -7,6 +7,7 @@ using Statistics
 using Dates
 using Random
 using QuantumClifford
+using Base.Threads
 
 
 include("gates.jl")

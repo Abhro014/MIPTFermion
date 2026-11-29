@@ -145,7 +145,8 @@ function ensemble_average(
     # The measurement history then can be pushed to the SimulationResult.
     for depth in 1:max_steps
 
-        for trajectory in 1:ntraj
+        # parallalize this for-loop: single core on local device, multi-core on hpc
+        Threads.@threads for trajectory in 1:ntraj
 
             state = apply_timestep!(
                 states[trajectory],

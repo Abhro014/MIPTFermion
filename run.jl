@@ -131,12 +131,11 @@ for pool in [parity_clifford_pool, matchgate_clifford_pool]
         fit = fit_entropy(data)
         push!(alphavals, fit.alpha)
 
-        plot_entropy_scaling(data, mrate, fit=fit, pool_type)
+        plot_entropy_scaling(data, mrate, fit, pool_type)
     end 
 
-    p=plot(measurement_rates, alphavals
-
-; marker=:circle,
+    p=plot(measurement_rates, alphavals;
+        marker=:circle,
         linewidth=2,
         xlabel="Measurement rate",
         ylabel="Power law coefficient",
